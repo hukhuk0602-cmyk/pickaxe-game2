@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>곡괭이 강화</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#14110f;color:#f3e9d8;font-family:-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;overscroll-behavior:none;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);max-width:560px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#201a15;border-bottom:2px solid #3a2e24}
+header .money{font-size:20px;font-weight:800;color:#ffd35a}
+header .info{font-size:12px;color:#c9b79c;text-align:right;line-height:1.35}
+main{flex:1;overflow-y:auto;position:relative}
+.tab{display:none;padding:14px}
+.tab.active{display:block}
+nav{display:flex;background:#201a15;border-top:2px solid #3a2e24}
+nav button{flex:1;background:none;border:0;color:#a8957a;padding:10px 0 9px;font-size:12px;font-family:inherit}
+nav button span{display:block;font-size:22px}
+nav button.on{color:#ffd35a;background:#2b221b}
+.card{background:#251d17;border:1px solid #3a2e24;border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}
+.muted{color:#a8957a;font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;font-family:inherit;color:#2a1a05;background:linear-gradient(#ffd35a,#e8a421);margin-top:10px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:#4a3f33;color:#8b7c68}
+.btn.sub{background:#3a2e24;color:#f3e9d8}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* 채굴 */
+.floorbar{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+.floorbar button{width:44px;height:40px;border-radius:10px;border:0;background:#3a2e24;color:#fff;font-size:20px}
+.floorbar b{font-size:18px;min-width:90px;text-align:center}
+#wallWrap{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:6px auto 10px}
+#wall{position:absolute;inset:0;border-radius:18px;border:4px solid rgba(0,0,0,.45);overflow:hidden;box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.5);touch-action:manipulation}
+#wall.hit{animation:shake .12s}
+@keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}100%{transform:translate(0,0)}}
+#wall .bricks{position:absolute;inset:0;background:
+ repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 3px,transparent 3px 56px),
+ repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 3px,transparent 3px 75px)}
+#wall .vein{position:absolute;font-size:30px;filter:drop-shadow(0 0 6px rgba(255,255,255,.5))}
+#cracks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cracks path{fill:none;stroke:#0b0805;stroke-width:3;stroke-linecap:round;opacity:0;transition:opacity .15s}
+#pick{position:absolute;right:-6px;top:-18px;font-size:56px;transform-origin:85% 85%;pointer-events:none;z-index:3}
+#pick.swing{animation:swing .16s}
+@keyframes swing{0%{transform:rotate(0)}50%{transform:rotate(-55deg)}100%{transform:rotate(0)}}
+.float{position:absolute;pointer-events:none;font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 3px #000;animation:up .8s forwards;z-index:4}
+.float.crit{color:#ffd35a;font-size:26px}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.chip{position:absolute;pointer-events:none;font-size:22px;animation:fly .6s forwards;z-index:4}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
+.hpbar{height:16px;background:#0e0b09;border-radius:9px;overflow:hidden;border:1px solid #3a2e24;position:relative}
+.hpbar i{display:block;height:100%;background:linear-gradient(#ff7a5a,#d13b2b);width:100%;transition:width .1s}
+.hpbar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;font-weight:700;text-shadow:0 1px 2px #000}
+.quick{display:flex;gap:8px;margin-top:12px}
+.quick button{flex:1;background:#2f241b;border:1px solid #4a3a2b;border-radius:12px;color:#f3e9d8;padding:8px 0;font-size:13px;font-family:inherit}
+.quick button span{display:block;font-size:24px}
+.quick button:disabled{opacity:.4}
+.quick+.quick{margin-top:8px}
+.quick button{font-size:11px !important}
+.tag{display:inline-block;background:#3a2e24;border-radius:8px;padding:2px 8px;font-size:12px;margin-right:4px}
+/* 강화 */
+.pickbig{font-size:84px;text-align:center;line-height:1.1}
+.lvl{text-align:center;font-size:22px;font-weight:800;color:#ffd35a}
+.bar{height:10px;background:#0e0b09;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(#7be07b,#2ea62e)}
+.result{min-height:24px;text-align:center;font-weight:700;margin-top:8px}
+.ok{color:#7be07b}.bad{color:#ff7a6a}
+.tog{display:flex;align-items:center;justify-content:space-between;background:#2f241b;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
+.tog b{padding:4px 12px;border-radius:8px;background:#4a3f33}
+.tog.on b{background:#2ea62e}
+/* 가방 */
+.ore{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #342a21}
+.ore:last-child{border:0}
+.ore .em{font-size:26px;width:34px;text-align:center}
+.ore .nm{flex:1}
+.ore button{border:0;border-radius:9px;padding:7px 12px;background:#3a2e24;color:#fff;font-family:inherit}
+.ore button:disabled{opacity:.35}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:10}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="money">💰 <span id="money">0</span></div>
+    <div class="info"><div id="hPick"></div><div id="hFloor"></div></div>
+  </header>
+  <main>
+    <!-- 채굴 -->
+    <section id="tab-mine" class="tab active">
+      <div class="floorbar">
+        <button id="fPrev">◀</button>
+        <b id="floorTxt">1층</b>
+        <button id="fNext">▶</button>
+      </div>
+      <div class="muted" style="text-align:center" id="floorInfo"></div>
+      <div id="wallWrap">
+        <div id="wall">
+          <div class="bricks"></div>
+          <svg id="cracks" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path id="c1" d="M50 8 L44 28 L54 44 L46 60"/>
+            <path id="c2" d="M12 48 L32 52 L40 44 L62 56 L88 50"/>
+            <path id="c3" d="M70 12 L62 30 L74 46 L66 70 L78 90"/>
+            <path id="c4" d="M26 14 L34 34 L24 56 L36 84"/>
+          </svg>
+        </div>
+        <div id="pick">⛏️</div>
+      </div>
+      <div class="hpbar"><i id="hpFill"></i><span id="hpTxt"></span></div>
+      <div class="muted" style="text-align:center;margin-top:6px" id="dmgInfo"></div>
+      <div class="quick" id="quickA"></div>
+      <div class="quick" id="quickB"></div>
+      <div class="muted" style="text-align:center;margin-top:8px" id="charmInfo"></div>
+    </section>
+
+    <!-- 강화 -->
+    <section id="tab-up" class="tab">
+      <div class="card">
+        <div class="pickbig" id="upPick">⛏️</div>
+        <div class="lvl" id="upName"></div>
+        <div class="muted" style="text-align:center" id="upPow"></div>
+        <div class="bar"><i id="upRate"></i></div>
+        <div class="row"><span class="muted">성공 확률</span><b id="upRateTxt"></b></div>
+        <div class="row"><span class="muted">강화 비용</span><b id="upCost"></b></div>
+        <div id="togs"></div>
+        <button class="btn" id="upBtn">강화하기</button>
+        <div class="result" id="upResult"></div>
+        <div class="muted" style="text-align:center;margin-top:6px">6강 시도(+5→+6)부터, 실패하면 40% 확률로 곡괭이가 터져서 레벨이 2 내려가요</div>
+      </div>
+      <div class="card">
+        <h3>👷 자동 채굴 광부</h3>
+        <div class="muted" id="helperInfo"></div>
+        <button class="btn sub" id="helperBtn">고용</button>
+      </div>
+    </section>
+
+    <!-- 상점 -->
+    <section id="tab-shop" class="tab">
+      <div id="shopList"></div>
+    </section>
+
+    <!-- 가방 -->
+    <section id="tab-bag" class="tab">
+      <div class="card">
+        <div class="row"><h3 style="margin:0">🎒 광물 가방</h3><span class="muted">총 <b id="bagTotal"></b></span></div>
+        <div id="oreList" style="margin-top:6px"></div>
+        <button class="btn" id="sellAll">전부 팔기</button>
+      </div>
+      <div class="card">
+        <h3>🧾 기록</h3>
+        <div class="muted" id="stats"></div>
+        <button class="btn sub" id="resetBtn">처음부터 다시 시작</button>
+      </div>
+    </section>
+  </main>
+  <nav>
+    <button data-tab="mine" class="on"><span>⛏️</span>채굴</button>
+    <button data-tab="up"><span>🔨</span>강화</button>
+    <button data-tab="shop"><span>🛒</span>상점</button>
+    <button data-tab="bag"><span>🎒</span>가방</button>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var ORES=[
+ {n:'돌',e:'🪨',v:3},{n:'석탄',e:'⚫',v:8},{n:'구리',e:'🟤',v:20},{n:'철',e:'🔩',v:50},
+ {n:'은',e:'⚪',v:120},{n:'금',e:'🟡',v:300},{n:'루비',e:'🔴',v:800},{n:'사파이어',e:'🔵',v:2000},
+ {n:'에메랄드',e:'🟢',v:5000},{n:'다이아몬드',e:'💎',v:15000},{n:'오리할콘',e:'🟣',v:50000},{n:'별조각',e:'⭐',v:200000}
+];
+var PICKS=['나무','돌','구리','철','은','금','루비','사파이어','에메랄드','다이아몬드','오리할콘','별빛','신화'];
+var MAX_FLOOR=30, MAX_LEVEL=100, CLEARS_TO_UNLOCK=8;
+var SAVE_KEY='pickaxe_save_v2';
+var EXPLODE_FROM=5, EXPLODE_CHANCE=0.4, EXPLODE_LOSS=2; /* 현재 +5에서 6강 시도하다 실패하면 터질 수 있음 */
+
+/* m: 가격 배수(기본가 b 기준) / up: 강화비용 기준 배수 / pct: 벽 체력 대미지 비율 / buff: 60초 버프 */
+var ITEMS=[
+ {k:'bomb',e:'💣',n:'폭탄',d:'벽 체력의 20% 대미지',m:1,pct:.20,dbl:1},
+ {k:'dyn',e:'🧨',n:'다이너마이트',d:'벽 체력의 45% 대미지',m:2.5,pct:.45,dbl:1},
+ {k:'tnt',e:'🛢️',n:'TNT 통',d:'벽 체력의 80% 대미지',m:6,pct:.80,dbl:1},
+ {k:'fire',e:'🔥',n:'화염병',d:'10초 동안 벽을 태워요 (초당 체력 2%)',m:2,dbl:1},
+ {k:'charm',e:'🍀',n:'행운의 부적',d:'60초 동안 광물 2배',m:5,buff:'charm'},
+ {k:'energy',e:'⚡',n:'에너지 음료',d:'60초 동안 타격 2배',m:4,buff:'energy'},
+ {k:'potion',e:'🧪',n:'크리티컬 물약',d:'60초 동안 크리티컬 확률 50%',m:3,buff:'crit'},
+ {k:'glove',e:'🧤',n:'황금 장갑',d:'60초 동안 광물 판매가 1.5배',m:6,buff:'glove'},
+ {k:'box',e:'🎁',n:'럭키박스',d:'랜덤 아이템 1개 (바로 열려요)',m:3},
+ {k:'stone',e:'💎',n:'수호 강화석',d:'강화 확률 +15%, 실패해도 안 터져요',up:1.8},
+ {k:'shield',e:'🛡️',n:'방어 주문서',d:'강화 실패해도 곡괭이가 안 터져요',up:1.0},
+ {k:'luck',e:'🔮',n:'행운 주문서',d:'강화 확률 +10%',up:.8}
+];
+var ITEM={};ITEMS.forEach(function(it){ITEM[it.k]=it});
+var BUFFS=[{k:'charm',e:'🍀'},{k:'energy',e:'⚡'},{k:'crit',e:'🧪'},{k:'glove',e:'🧤'}];
+var BOX_POOL=[['bomb',30],['dyn',18],['tnt',8],['fire',12],['charm',10],['energy',8],['potion',8],['glove',4],['stone',6],['shield',8],['luck',8]];
+
+function fresh(){
+  var items={};ITEMS.forEach(function(it){if(it.k!=='box')items[it.k]=0});
+  return {money:0,level:0,helper:0,floor:1,maxFloor:1,clears:0,hp:null,
+    ores:ORES.map(function(){return 0}),items:items,
+    buffs:{charm:0,energy:0,crit:0,glove:0},burnUntil:0,buys:{},
+    use_stone:false,use_shield:false,use_luck:false,broken:0,earned:0};
+}
+var S=load();
+
+function load(){
+  try{
+    var raw=localStorage.getItem(SAVE_KEY);
+    if(raw){var d=JSON.parse(raw);var f=fresh();for(var k in f){if(d[k]===undefined)d[k]=f[k]}
+      for(var i in f.items){if(d.items[i]===undefined)d.items[i]=0}
+      while(d.ores.length<ORES.length)d.ores.push(0);
+      return d;}
+  }catch(e){}
+  return fresh();
+}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- 계산식 ---------- */
+function power(l){return Math.max(2,Math.floor(2*Math.pow(1.25,l)))}
+function upCost(l){return Math.round(40*Math.pow(1.5,l))}
+function baseRate(l){return Math.max(5,Math.round(100*Math.pow(0.9,l)))}
+function wallMax(f){return Math.round(90*Math.pow(1.5,f-1))}
+function helperCost(h){return Math.round(500*Math.pow(1.6,h))}
+function helperDps(){return S.helper*Math.max(1,Math.round(power(S.level)*0.15))}
+function oreCenter(f){return Math.min(ORES.length-1,f*0.6)}
+function itemPrice(kind){
+  var it=ITEM[kind];
+  if(it.up)return Math.max(1,Math.ceil(upCost(S.level)*it.up));
+  var b=60*Math.pow(1.35,S.maxFloor-1);
+  var mult=it.dbl?Math.pow(2,Math.min(40,(S.buys&&S.buys[kind])||0)):1;
+  return Math.max(1,Math.ceil(b*it.m*mult));
+}
+function buffOn(k){return Date.now()<S.buffs[k]}
+function curPower(){return power(S.level)*(buffOn('energy')?2:1)}
+function sellMult(){return buffOn('glove')?1.5:1}
+function pickName(l){return PICKS[Math.min(PICKS.length-1,Math.floor(l/5))]+' 곡괭이'}
+function pickHue(l){return (Math.floor(l/5)*47)%360}
+
+/* ---------- 표시 ---------- */
+var UNITS=['','만','억','조','경','해'];
+function fmt(n){
+  n=Math.floor(n);
+  if(n<10000)return n.toLocaleString('ko-KR');
+  var i=0,v=n;
+  while(v>=10000&&i<UNITS.length-1){v=v/10000;i++}
+  return (v>=100?Math.floor(v):v.toFixed(1).replace(/\.0$/,''))+UNITS[i];
+}
+function $(id){return document.getElementById(id)}
+var toastT;
+function toast(msg){
+  var t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},1800);
+}
+
+/* ---------- 채굴 ---------- */
+var wall=$('wall'), wrap=$('wallWrap'), pickEl=$('pick');
+if(S.hp==null||S.hp>wallMax(S.floor))S.hp=wallMax(S.floor);
+
+function paintWall(){
+  var h=(S.floor*37)%360;
+  wall.style.background='linear-gradient(145deg,hsl('+h+',28%,40%),hsl('+h+',30%,22%))';
+  wall.querySelectorAll('.vein').forEach(function(v){v.remove()});
+  var c=Math.round(oreCenter(S.floor));
+  var spots=[[12,14],[64,10],[34,44],[74,58],[14,72],[52,76]];
+  spots.forEach(function(p,i){
+    var o=ORES[Math.max(0,Math.min(ORES.length-1,c+(i%3===0?-1:0)))];
+    var s=document.createElement('div');s.className='vein';s.textContent=o.e;
+    s.style.left=p[0]+'%';s.style.top=p[1]+'%';wall.appendChild(s);
+  });
+}
+function paintHp(){
+  var max=wallMax(S.floor),r=Math.max(0,S.hp/max);
+  $('hpFill').style.width=(r*100)+'%';
+  $('hpTxt').textContent=fmt(Math.max(0,S.hp))+' / '+fmt(max);
+  $('c1').style.opacity=r<.8?1:0;
+  $('c2').style.opacity=r<.6?1:0;
+  $('c3').style.opacity=r<.4?1:0;
+  $('c4').style.opacity=r<.2?1:0;
+}
+function paintAll(){
+  $('money').textContent=fmt(S.money);
+  $('hPick').textContent=pickName(S.level)+' +'+S.level;
+  $('hFloor').textContent='최고 '+S.maxFloor+'층';
+  $('floorTxt').textContent=S.floor+'층';
+  var c=Math.round(oreCenter(S.floor));
+  $('floorInfo').textContent='주요 광물 '+ORES[Math.max(0,c-1)].e+ORES[c].e+ORES[Math.min(ORES.length-1,c+1)].e+(S.floor===S.maxFloor&&S.maxFloor<MAX_FLOOR?'  ·  다음 층까지 '+(CLEARS_TO_UNLOCK-S.clears)+'개':'');
+  $('fPrev').disabled=S.floor<=1;$('fNext').disabled=S.floor>=S.maxFloor;
+  $('dmgInfo').textContent='타격 '+fmt(curPower())+(S.helper?'  ·  광부 '+fmt(helperDps())+'/초':'');
+  pickEl.style.filter='hue-rotate('+pickHue(S.level)+'deg)';
+  paintQuick();paintHp();paintUp();paintBag();
+}
+var QUICK_A=['bomb','dyn','tnt','fire'], QUICK_B=['charm','energy','potion','glove'];
+function quickHtml(list){
+  return list.map(function(k){
+    var it=ITEM[k],active=(it.buff&&buffOn(it.buff))||(k==='fire'&&S.burnUntil>Date.now());
+    return '<button data-use="'+k+'" '+((!S.items[k]||active)?'disabled':'')+'><span>'+it.e+'</span>'+it.n+' <b>'+S.items[k]+'</b></button>';
+  }).join('');
+}
+function paintQuick(){$('quickA').innerHTML=quickHtml(QUICK_A);$('quickB').innerHTML=quickHtml(QUICK_B)}
+
+function floatText(txt,x,y,crit){
+  var f=document.createElement('div');f.className='float'+(crit?' crit':'');f.textContent=txt;
+  f.style.left=x+'px';f.style.top=y+'px';wrap.appendChild(f);setTimeout(function(){f.remove()},800);
+}
+function burst(emojis){
+  emojis.forEach(function(e){
+    var c=document.createElement('div');c.className='chip';c.textContent=e;
+    c.style.left=(40+Math.random()*20)+'%';c.style.top=(40+Math.random()*20)+'%';
+    c.style.setProperty('--dx',((Math.random()-.5)*220)+'px');
+    c.style.setProperty('--dy',(-40-Math.random()*120)+'px');
+    wrap.appendChild(c);setTimeout(function(){c.remove()},650);
+  });
+}
+function pickDrop(){
+  var c=oreCenter(S.floor),w=[],sum=0,i;
+  for(i=0;i<ORES.length;i++){var x=Math.exp(-Math.pow(i-c,2)/(2*1.7));w.push(x);sum+=x}
+  var r=Math.random()*sum;
+  for(i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}
+  return 0;
+}
+function breakWall(mult){
+  mult=mult||1;
+  var n=3+Math.floor(S.floor/4)+(Math.random()<.5?1:0);
+  if(buffOn('charm'))n*=2;
+  n=Math.round(n*mult);
+  var got={};
+  for(var i=0;i<n;i++){var t=pickDrop();S.ores[t]++;got[t]=(got[t]||0)+1}
+  var txt=Object.keys(got).sort(function(a,b){return b-a}).map(function(t){return ORES[t].e+'×'+got[t]}).join(' ');
+  toast('벽 파괴! '+txt);
+  burst(Object.keys(got).map(function(t){return ORES[t].e}).concat(['💥']));
+  S.broken++;
+  if(S.floor===S.maxFloor&&S.maxFloor<MAX_FLOOR){
+    S.clears++;
+    if(S.clears>=CLEARS_TO_UNLOCK){S.maxFloor++;S.clears=0;setTimeout(function(){toast('🎉 '+S.maxFloor+'층 해금!')},900)}
+  }
+  S.hp=wallMax(S.floor);
+  paintAll();
+}
+function damage(d){
+  S.hp-=d;
+  if(S.hp<=0){breakWall(1)}else{paintHp()}
+}
+wall.addEventListener('pointerdown',function(ev){
+  ev.preventDefault();
+  var crit=Math.random()<(buffOn('crit')?.5:.1);
+  var d=curPower()*(crit?2:1);
+  var r=wrap.getBoundingClientRect();
+  floatText((crit?'💥':'')+fmt(d),ev.clientX-r.left-15,ev.clientY-r.top-20,crit);
+  wall.classList.remove('hit');void wall.offsetWidth;wall.classList.add('hit');
+  pickEl.classList.remove('swing');void pickEl.offsetWidth;pickEl.classList.add('swing');
+  try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
+  damage(d);
+  $('money').textContent=fmt(S.money);
+});
+$('fPrev').onclick=function(){if(S.floor>1){S.floor--;S.hp=wallMax(S.floor);paintWall();paintAll()}};
+$('fNext').onclick=function(){if(S.floor<S.maxFloor){S.floor++;S.hp=wallMax(S.floor);paintWall();paintAll()}};
+function useItem(k){
+  var it=ITEM[k];
+  if(!it||!(S.items[k]>0))return;
+  if(it.pct){
+    S.items[k]--;
+    var d=Math.max(1,Math.ceil(wallMax(S.floor)*it.pct));
+    burst([it.e,'💥']);floatText('💥'+fmt(d),90,60,true);
+    damage(d);paintAll();
+  }else if(k==='fire'){
+    if(S.burnUntil>Date.now())return;
+    S.items[k]--;S.burnUntil=Date.now()+10000;burst(['🔥','🔥']);toast('🔥 벽이 불타요!');paintAll();
+  }else if(it.buff){
+    if(buffOn(it.buff)){toast('이미 적용 중이에요');return}
+    S.items[k]--;S.buffs[it.buff]=Date.now()+60000;toast(it.e+' '+it.d);paintAll();
+  }
+}
+function onQuick(ev){
+  var b=ev.target.closest?ev.target.closest('button[data-use]'):null;
+  if(b)useItem(b.getAttribute('data-use'));
+}
+$('quickA').addEventListener('click',onQuick);
+$('quickB').addEventListener('click',onQuick);
+
+/* 자동 채굴 + 화염병 + 버프 표시 */
+var acc=0,burnAcc=0,lastActive=-1;
+setInterval(function(){
+  var now=Date.now();
+  if(S.helper>0){
+    acc+=helperDps()*(buffOn('energy')?2:1)/10;
+    if(acc>=1){var d=Math.floor(acc);acc-=d;damage(d)}
+  }
+  if(S.burnUntil>now){
+    burnAcc+=wallMax(S.floor)*0.02/10;
+    if(burnAcc>=1){var bd=Math.floor(burnAcc);burnAcc-=bd;damage(bd)}
+  }
+  var st=[];
+  BUFFS.forEach(function(b){var left=S.buffs[b.k]-now;if(left>0)st.push(b.e+Math.ceil(left/1000)+'초')});
+  if(S.burnUntil>now)st.push('🔥'+Math.ceil((S.burnUntil-now)/1000)+'초');
+  $('charmInfo').textContent=st.join('   ');
+  if(st.length!==lastActive){lastActive=st.length;paintAll()}
+},100);
+
+/* ---------- 강화 ---------- */
+function using(k){return !!S['use_'+k]&&S.items[k]>0}
+function curRate(){
+  var r=baseRate(S.level);
+  if(using('stone'))r+=15;
+  if(using('luck'))r+=10;
+  return Math.min(100,r);
+}
+var TOG_KEYS=['stone','shield','luck'];
+function paintTogs(){
+  $('togs').innerHTML=TOG_KEYS.map(function(k){
+    var it=ITEM[k],on=using(k);
+    return '<div class="tog'+(on?' on':'')+'" data-tog="'+k+'"><span>'+it.e+' '+it.n+' (보유 '+S.items[k]+')<br><span class="muted">'+it.d+'</span></span><b>'+(on?'ON':'OFF')+'</b></div>';
+  }).join('');
+}
+function paintUp(){
+  $('upPick').style.filter='hue-rotate('+pickHue(S.level)+'deg)';
+  $('upName').textContent=pickName(S.level)+' +'+S.level;
+  $('upPow').textContent='타격 '+fmt(power(S.level))+'  →  '+fmt(power(S.level+1));
+  var r=curRate();$('upRate').style.width=r+'%';$('upRateTxt').textContent=r+'%';
+  var c=upCost(S.level);$('upCost').textContent='💰 '+fmt(c);
+  $('upBtn').disabled=S.money<c||S.level>=MAX_LEVEL;
+  $('upBtn').textContent=S.level>=MAX_LEVEL?'최대 레벨':'강화하기';
+  paintTogs();
+  var hc=helperCost(S.helper);
+  $('helperInfo').textContent='보유 '+S.helper+'명 · 초당 '+fmt(helperDps())+' 데미지 (다음 고용 후 '+fmt((S.helper+1)*Math.max(1,Math.round(power(S.level)*0.15)))+')';
+  $('helperBtn').textContent='고용하기  💰 '+fmt(hc);
+  $('helperBtn').disabled=S.money<hc;
+}
+$('togs').addEventListener('click',function(ev){
+  var t=ev.target.closest?ev.target.closest('[data-tog]'):null;
+  if(!t)return;
+  var k=t.getAttribute('data-tog');
+  S['use_'+k]=!S['use_'+k];paintUp();
+});
+$('upBtn').onclick=function(){
+  var c=upCost(S.level);
+  if(S.money<c||S.level>=MAX_LEVEL)return;
+  var uS=using('stone'),uH=using('shield'),uL=using('luck');
+  var rate=curRate();
+  var protect=uS||uH;
+  S.money-=c;
+  if(uS)S.items.stone--;
+  if(uH)S.items.shield--;
+  if(uL)S.items.luck--;
+  var res=$('upResult');
+  if(Math.random()*100<rate){
+    S.level++;
+    res.className='result ok';res.textContent='✨ 강화 성공! +'+S.level;
+  }else{
+    if(S.level>=EXPLODE_FROM&&!protect&&Math.random()<EXPLODE_CHANCE){
+      S.level=Math.max(0,S.level-EXPLODE_LOSS);
+      res.className='result bad';res.textContent='💥 곡괭이가 터졌어요! +'+S.level+'로 하락';
+    }else{
+      res.className='result bad';res.textContent='💨 강화 실패'+(protect&&S.level>=EXPLODE_FROM?' (보호 아이템이 지켜줬어요)':'');
+    }
+  }
+  S.hp=Math.min(S.hp,wallMax(S.floor));
+  paintAll();
+};
+$('helperBtn').onclick=function(){
+  var c=helperCost(S.helper);
+  if(S.money>=c){S.money-=c;S.helper++;paintAll();toast('👷 광부를 고용했어요!')}
+};
+
+/* ---------- 상점 ---------- */
+function paintShop(){
+  var h='';
+  ITEMS.forEach(function(it){
+    var p=itemPrice(it.k);
+    h+='<div class="card" style="padding:12px"><div class="row"><div><h3>'+it.e+' '+it.n+'</h3><div class="muted">'+it.d+'</div>'
+      +(it.dbl?'<div class="muted" style="color:#ff9d5a">살 때마다 가격 2배 (지금까지 '+((S.buys&&S.buys[it.k])||0)+'번 구매)</div>':'')
+      +(it.k==='box'?'':'<div class="muted">보유 '+S.items[it.k]+'개</div>')+'</div>'
+      +'<div style="width:38%"><button class="btn" style="margin-top:0" data-buy="'+it.k+'" '+(S.money<p?'disabled':'')+'>💰 '+fmt(p)+'</button></div></div></div>';
+  });
+  $('shopList').innerHTML=h;
+}
+function openBox(){
+  var sum=0,i;BOX_POOL.forEach(function(p){sum+=p[1]});
+  var r=Math.random()*sum,k=BOX_POOL[0][0];
+  for(i=0;i<BOX_POOL.length;i++){r-=BOX_POOL[i][1];if(r<=0){k=BOX_POOL[i][0];break}}
+  S.items[k]++;
+  toast('🎁 '+ITEM[k].e+' '+ITEM[k].n+' 획득!');
+}
+$('shopList').addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('[data-buy]'):null;
+  if(!b)return;
+  var k=b.getAttribute('data-buy'),p=itemPrice(k);
+  if(S.money>=p){
+    S.money-=p;
+    if(k==='box')openBox();else S.items[k]++;
+    if(ITEM[k].dbl){S.buys=S.buys||{};S.buys[k]=(S.buys[k]||0)+1}
+    paintAll();paintShop();
+  }
+});
+
+/* ---------- 가방 ---------- */
+function bagValue(){var s=0;S.ores.forEach(function(c,i){s+=c*ORES[i].v});return Math.floor(s*sellMult())}
+function paintBag(){
+  $('bagTotal').textContent='💰 '+fmt(bagValue());
+  var h='';
+  for(var i=ORES.length-1;i>=0;i--){
+    var c=S.ores[i];
+    h+='<div class="ore"><div class="em">'+ORES[i].e+'</div><div class="nm"><b>'+ORES[i].n+'</b> ×'+c+'<div class="muted">개당 '+fmt(ORES[i].v)+'</div></div><button data-sell="'+i+'" '+(c?'':'disabled')+'>'+fmt(Math.floor(c*ORES[i].v*sellMult()))+' 팔기</button></div>';
+  }
+  $('oreList').innerHTML=h;
+  $('sellAll').disabled=bagValue()===0;
+  $('stats').innerHTML='부순 벽 '+S.broken.toLocaleString('ko-KR')+'개<br>누적 수입 💰 '+fmt(S.earned);
+}
+$('oreList').addEventListener('click',function(ev){
+  var i=ev.target.getAttribute&&ev.target.getAttribute('data-sell');
+  if(i===null||i===undefined)return;
+  i=+i;var g=Math.floor(S.ores[i]*ORES[i].v*sellMult());
+  S.money+=g;S.earned+=g;S.ores[i]=0;paintAll();
+});
+$('sellAll').onclick=function(){
+  var g=bagValue();if(!g)return;
+  S.money+=g;S.earned+=g;S.ores=ORES.map(function(){return 0});
+  toast('💰 '+fmt(g)+' 판매!');paintAll();
+};
+$('resetBtn').onclick=function(){
+  if(confirm('정말 처음부터 다시 시작할까요? 모든 기록이 사라져요.')){
+    S=fresh();S.hp=wallMax(1);save();paintWall();paintAll();paintShop();toast('새로 시작!');
+  }
+};
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('on');$('tab-'+b.getAttribute('data-tab')).classList.add('active');
+    paintAll();paintShop();
+  };
+});
+
+paintWall();paintAll();paintShop();
+setInterval(save,3000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+window.addEventListener('pagehide',save);
+})();
+</script>
+</body>
+</html>

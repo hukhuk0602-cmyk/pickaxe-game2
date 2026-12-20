@@ -1,0 +1,11 @@
+{
+  "name": "pickaxe-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "곡괭이 강화 게임",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}
